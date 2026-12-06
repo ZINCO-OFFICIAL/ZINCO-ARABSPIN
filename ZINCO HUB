@@ -1,0 +1,349 @@
+--// ZINCO UI | DARK RGB
+--// Interface only: player selection is for display/testing.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Remove old UI
+pcall(function()
+    CoreGui:FindFirstChild("ZINCO_UI"):Destroy()
+end)
+pcall(function()
+    PlayerGui:FindFirstChild("ZINCO_UI"):Destroy()
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ZINCO_UI"
+gui.ResetOnSpawn = false
+gui.Parent = (gethui and gethui()) or CoreGui
+
+local function new(class, props, parent)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do obj[k] = v end
+    obj.Parent = parent
+    return obj
+end
+
+local function tween(obj, time, props)
+    TweenService:Create(obj, TweenInfo.new(time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props):Play()
+end
+
+-- Loading screen
+local loading = new("Frame", {
+    Size = UDim2.fromOffset(300, 125),
+    Position = UDim2.new(.5, -150, .5, -62),
+    BackgroundColor3 = Color3.fromRGB(12,12,16),
+    BorderSizePixel = 0
+}, gui)
+new("UICorner", {CornerRadius=UDim.new(0,12)}, loading)
+
+local loadTitle = new("TextLabel", {
+    Size=UDim2.new(1,0,0,55),
+    BackgroundTransparency=1,
+    Text="ZINCO",
+    TextColor3=Color3.new(1,1,1),
+    TextSize=32,
+    Font=Enum.Font.GothamBlack
+}, loading)
+
+local loadSub = new("TextLabel", {
+    Position=UDim2.fromOffset(0,52),
+    Size=UDim2.new(1,0,0,22),
+    BackgroundTransparency=1,
+    Text="LOADING EXPERIENCE...",
+    TextColor3=Color3.fromRGB(170,170,180),
+    TextSize=11,
+    Font=Enum.Font.GothamBold
+}, loading)
+
+local barBack = new("Frame", {
+    Position=UDim2.fromOffset(20,91),
+    Size=UDim2.new(1,-40,0,7),
+    BackgroundColor3=Color3.fromRGB(40,40,48),
+    BorderSizePixel=0
+}, loading)
+new("UICorner",{CornerRadius=UDim.new(1,0)},barBack)
+
+local bar = new("Frame", {
+    Size=UDim2.fromScale(0,1),
+    BackgroundColor3=Color3.fromRGB(255,35,90),
+    BorderSizePixel=0
+},barBack)
+new("UICorner",{CornerRadius=UDim.new(1,0)},bar)
+
+-- Rainbow title
+local rainbowObjects = {loadTitle}
+
+local rainbowConnection = RunService.RenderStepped:Connect(function()
+    local hue = (tick() % 5) / 5
+    for _,obj in ipairs(rainbowObjects) do
+        if obj and obj.Parent then
+            obj.TextColor3 = Color3.fromHSV(hue, .85, 1)
+        end
+    end
+end)
+
+tween(bar, 2.1, {Size=UDim2.fromScale(1,1)})
+task.wait(2.2)
+tween(loading, .35, {BackgroundTransparency=1, Position=UDim2.new(.5,-150,.48,-62)})
+task.wait(.4)
+loading:Destroy()
+
+-- Main window
+local main = new("Frame", {
+    Size=UDim2.fromOffset(510,340),
+    Position=UDim2.new(.5,-255,.5,-170),
+    BackgroundColor3=Color3.fromRGB(13,13,18),
+    BorderSizePixel=0,
+    ClipsDescendants=true
+},gui)
+new("UICorner",{CornerRadius=UDim.new(0,12)},main)
+new("UIStroke",{Color=Color3.fromRGB(65,65,78),Thickness=1},main)
+
+-- Header
+local header = new("Frame",{
+    Size=UDim2.new(1,0,0,48),
+    BackgroundColor3=Color3.fromRGB(20,20,27),
+    BorderSizePixel=0
+},main)
+new("UICorner",{CornerRadius=UDim.new(0,12)},header)
+
+local title = new("TextLabel",{
+    Position=UDim2.fromOffset(15,0),
+    Size=UDim2.fromOffset(180,48),
+    BackgroundTransparency=1,
+    Text="ZINCO  •  PREMIUM",
+    TextColor3=Color3.new(1,1,1),
+    TextSize=18,
+    Font=Enum.Font.GothamBlack,
+    TextXAlignment=Enum.TextXAlignment.Left
+},header)
+table.insert(rainbowObjects,title)
+
+local function headerButton(text, x, color)
+    local b = new("TextButton",{
+        Position=UDim2.new(1,x,0,9),
+        Size=UDim2.fromOffset(30,30),
+        BackgroundColor3=color,
+        Text=text,
+        TextColor3=Color3.new(1,1,1),
+        TextSize=15,
+        Font=Enum.Font.GothamBold,
+        BorderSizePixel=0
+    },header)
+    new("UICorner",{CornerRadius=UDim.new(0,7)},b)
+    return b
+end
+
+local minimize = headerButton("—",-72,Color3.fromRGB(55,55,68))
+local close = headerButton("×",-36,Color3.fromRGB(170,35,60))
+
+-- Sidebar
+local sidebar = new("Frame",{
+    Position=UDim2.fromOffset(0,48),
+    Size=UDim2.fromOffset(135,292),
+    BackgroundColor3=Color3.fromRGB(17,17,23),
+    BorderSizePixel=0
+},main)
+
+local content = new("Frame",{
+    Position=UDim2.fromOffset(145,58),
+    Size=UDim2.new(1,-155,1,-68),
+    BackgroundTransparency=1
+},main)
+
+local pages = {}
+local selectedTab
+
+local function makePage(name)
+    local page = new("ScrollingFrame",{
+        Size=UDim2.fromScale(1,1),
+        BackgroundTransparency=1,
+        BorderSizePixel=0,
+        ScrollBarThickness=3,
+        ScrollBarImageColor3=Color3.fromRGB(220,40,100),
+        CanvasSize=UDim2.new(0,0,0,0),
+        Visible=false
+    },content)
+    new("UIListLayout",{
+        Padding=UDim.new(0,9),
+        SortOrder=Enum.SortOrder.LayoutOrder
+    },page).GetPropertyChangedSignal
+    pages[name]=page
+    return page
+end
+
+local function showPage(name)
+    for n,p in pairs(pages) do p.Visible = (n==name) end
+    selectedTab=name
+end
+
+local function addTab(name, label, y)
+    local b = new("TextButton",{
+        Position=UDim2.fromOffset(9,y),
+        Size=UDim2.new(1,-18,0,36),
+        BackgroundColor3=Color3.fromRGB(29,29,38),
+        Text=label,
+        TextColor3=Color3.fromRGB(210,210,220),
+        TextSize=12,
+        Font=Enum.Font.GothamBold,
+        BorderSizePixel=0
+    },sidebar)
+    new("UICorner",{CornerRadius=UDim.new(0,7)},b)
+    b.MouseButton1Click:Connect(function()
+        showPage(name)
+    end)
+end
+
+local home = makePage("Home")
+local playersPage = makePage("Players")
+local settings = makePage("Settings")
+
+addTab("Home","⌂   الرئيسية",10)
+addTab("Players","♙   اللاعبون",54)
+addTab("Settings","⚙   الإعدادات",98)
+
+local function section(page, text)
+    local label = new("TextLabel",{
+        Size=UDim2.new(1,-8,0,28),
+        BackgroundTransparency=1,
+        Text=text,
+        TextColor3=Color3.fromRGB(255,65,115),
+        TextSize=14,
+        Font=Enum.Font.GothamBold,
+        TextXAlignment=Enum.TextXAlignment.Left
+    },page)
+    return label
+end
+
+local function info(page, text)
+    return new("TextLabel",{
+        Size=UDim2.new(1,-8,0,42),
+        BackgroundColor3=Color3.fromRGB(25,25,33),
+        Text="  "..text,
+        TextColor3=Color3.fromRGB(220,220,230),
+        TextSize=12,
+        Font=Enum.Font.Gotham,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        TextWrapped=true,
+        BorderSizePixel=0
+    },page)
+end
+
+local function button(page, text, callback)
+    local b = new("TextButton",{
+        Size=UDim2.new(1,-8,0,38),
+        BackgroundColor3=Color3.fromRGB(35,35,46),
+        Text=text,
+        TextColor3=Color3.new(1,1,1),
+        TextSize=12,
+        Font=Enum.Font.GothamBold,
+        BorderSizePixel=0
+    },page)
+    new("UICorner",{CornerRadius=UDim.new(0,7)},b)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+section(home,"WELCOME TO ZINCO")
+info(home,"واجهة ZINCO جاهزة. اختر قسمًا من القائمة الجانبية.")
+info(home,"التصميم يحتوي على RGB وتحميل متحرك وزر عائم.")
+
+local enabled=false
+button(home,"تشغيل / إيقاف الواجهة",function()
+    enabled=not enabled
+end)
+
+section(playersPage,"PLAYER SELECTOR")
+local chosenPlayer
+
+local playerButton = button(playersPage,"اختر لاعبًا",function() end)
+
+local function refreshPlayers()
+    for _,child in ipairs(playersPage:GetChildren()) do
+        if child.Name=="PlayerOption" then child:Destroy() end
+    end
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr~=LocalPlayer then
+            local b=button(playersPage,plr.DisplayName.."  (@"..plr.Name..")",function()
+                chosenPlayer=plr
+                playerButton.Text="المحدد: "..plr.DisplayName
+            end)
+            b.Name="PlayerOption"
+        end
+    end
+end
+
+playerButton.MouseButton1Click:Connect(refreshPlayers)
+Players.PlayerAdded:Connect(refreshPlayers)
+Players.PlayerRemoving:Connect(refreshPlayers)
+
+section(settings,"SETTINGS")
+info(settings,"يمكنك تعديل الألوان والصورة من الإعدادات داخل الكود.")
+button(settings,"تحديث قائمة اللاعبين",refreshPlayers)
+
+-- Floating button
+local floating = new("TextButton",{
+    Position=UDim2.new(0,20,.5,-25),
+    Size=UDim2.fromOffset(55,55),
+    BackgroundColor3=Color3.fromRGB(180,30,75),
+    Text="Z",
+    TextColor3=Color3.new(1,1,1),
+    TextSize=25,
+    Font=Enum.Font.GothamBlack,
+    BorderSizePixel=0
+},gui)
+new("UICorner",{CornerRadius=UDim.new(1,0)},floating)
+new("UIStroke",{Color=Color3.fromRGB(255,90,140),Thickness=2},floating)
+table.insert(rainbowObjects,floating)
+
+local minimized=false
+minimize.MouseButton1Click:Connect(function()
+    minimized=not minimized
+    sidebar.Visible=not minimized
+    content.Visible=not minimized
+    tween(main,.25,{
+        Size=minimized and UDim2.fromOffset(510,48) or UDim2.fromOffset(510,340)
+    })
+end)
+
+floating.MouseButton1Click:Connect(function()
+    main.Visible=not main.Visible
+end)
+
+close.MouseButton1Click:Connect(function()
+    rainbowConnection:Disconnect()
+    gui:Destroy()
+end)
+
+-- Drag window
+local dragging=false
+local dragStart,startPos
+header.InputBegan:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+        dragging=true
+        dragStart=input.Position
+        startPos=main.Position
+    end
+end)
+
+header.InputEnded:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+        dragging=false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then
+        local delta=input.Position-dragStart
+        main.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
+    end
+end)
+
+showPage("Home")
+refreshPlayers()
